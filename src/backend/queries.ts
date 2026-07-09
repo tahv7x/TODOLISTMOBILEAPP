@@ -5,6 +5,8 @@ import {
   type Category,
   type CategoryInput,
   type Priority,
+  type Note,
+  type NoteInput,
 } from './database';
 
 // ---------------------------------------------------------------------------
@@ -74,8 +76,8 @@ export async function getTaskById(id: number): Promise<Task | null> {
 export async function createTask(input: TaskInput): Promise<Task> {
   const db = await getDatabase();
   const result = await db.runAsync(
-    `INSERT INTO tasks (title, notes, is_completed, due_date, priority, category_id, position, reminder_date, is_recurring, recurrence_rule)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO tasks (title, notes, is_completed, due_date, priority, category_id, position, reminder_date, is_recurring, recurrence_rule, images)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     input.title,
     input.notes,
     input.is_completed,
@@ -85,7 +87,8 @@ export async function createTask(input: TaskInput): Promise<Task> {
     input.position,
     input.reminder_date,
     input.is_recurring,
-    input.recurrence_rule
+    input.recurrence_rule,
+    input.images ?? '[]'
   );
   const task = await db.getFirstAsync<Task>(
     'SELECT * FROM tasks WHERE id = ?',
@@ -139,6 +142,10 @@ export async function updateTask(
   if (updates.recurrence_rule !== undefined) {
     fields.push('recurrence_rule = ?');
     values.push(updates.recurrence_rule);
+  }
+  if (updates.images !== undefined) {
+    fields.push('images = ?');
+    values.push(updates.images);
   }
 
   if (fields.length === 0) return;
@@ -281,4 +288,76 @@ export async function updateCategory(
 export async function deleteCategory(id: number): Promise<void> {
   const db = await getDatabase();
   await db.runAsync('DELETE FROM categories WHERE id = ?', id);
+}
+
+// ---------------------------------------------------------------------------
+// Notes
+// ---------------------------------------------------------------------------
+
+export async function getAllNotes(): Promise<Note[]> {
+  const db = await getDatabase();
+  return db.getAllAsync<Note>(
+    'SELECT * FROM notes ORDER BY updated_at DESC, created_at DESC'
+  );
+}
+
+export async function createNote(input: NoteInput): Promise<Note> {
+  const db = await getDatabase();
+  const result = await db.runAsync(
+    'INSERT INTO notes (title, content, task_id) VALUES (?, ?, ?)',
+    input.title,
+    input.content,
+    input.task_id
+  );
+  const note = await db.getFirstAsync<Note>(
+    'SELECT * FROM notes WHERE id = ?',
+    result.lastInsertRowId
+  );
+  return note!;
+}
+
+export async function updateNote(
+  id: number,
+  updates: Partial<NoteInput>
+): Promise<void> {
+  const db = await getDatabase();
+  const fields: string[] = [];
+  const values: any[] = [];
+
+  if (updates.title !== undefined) {
+    fields.push('title = ?');
+    values.push(updates.title);
+  }
+  if (updates.content !== undefined) {
+    fields.push('content = ?');
+    values.push(updates.content);
+  }
+  if (updates.task_id !== undefined) {
+    fields.push('task_id = ?');
+    values.push(updates.task_id);
+  }
+
+  if (fields.length === 0) return;
+
+  // Add trigger manually or programmatically for updated_at
+  fields.push("updated_at = datetime('now')");
+
+  values.push(id);
+  await db.runAsync(
+    `UPDATE notes SET ${fields.join(', ')} WHERE id = ?`,
+    values
+  );
+}
+
+export async function deleteNote(id: number): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync('DELETE FROM notes WHERE id = ?', id);
+}
+
+export async function getNotesByTaskId(taskId: number): Promise<Note[]> {
+  const db = await getDatabase();
+  return db.getAllAsync<Note>(
+    'SELECT * FROM notes WHERE task_id = ? ORDER BY updated_at DESC',
+    taskId
+  );
 }

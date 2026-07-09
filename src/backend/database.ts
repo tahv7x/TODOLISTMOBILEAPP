@@ -16,9 +16,21 @@ export interface Task {
   recurrence_rule: string | null;
   created_at: string;
   updated_at: string;
+  images?: string; // stringified JSON array of image uris
 }
 
 export type TaskInput = Omit<Task, 'id' | 'created_at' | 'updated_at'>;
+
+export interface Note {
+  id: number;
+  title: string;
+  content: string;
+  task_id: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type NoteInput = Omit<Note, 'id' | 'created_at' | 'updated_at'>;
 
 export interface Category {
   id: number;
@@ -32,7 +44,7 @@ export interface Category {
 export type CategoryInput = Omit<Category, 'id' | 'created_at'>;
 
 const DATABASE_NAME = 'todolist.db';
-const DB_VERSION = 2;
+const DB_VERSION = 5;
 
 let db: SQLite.SQLiteDatabase | null = null;
 
@@ -101,6 +113,34 @@ async function runMigrations(database: SQLite.SQLiteDatabase): Promise<void> {
       BEGIN
         UPDATE tasks SET updated_at = datetime('now') WHERE id = OLD.id;
       END;`
+    );
+  }
+
+  // Version 3: Add images column
+  if (currentVersion < 3) {
+    try {
+      await database.execAsync(
+        `ALTER TABLE tasks ADD COLUMN images TEXT DEFAULT '[]';`
+      );
+    } catch (error) {
+      // Column might already exist if migration was partially applied
+      console.warn('Migration warning: images column might already exist.', error);
+    }
+  }
+
+  // Version 5: Add notes table
+  if (currentVersion < 5) {
+    await database.execAsync(
+      `CREATE TABLE IF NOT EXISTS notes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        content TEXT NOT NULL DEFAULT '',
+        task_id INTEGER,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE SET NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_notes_task_id ON notes(task_id);`
     );
   }
 
