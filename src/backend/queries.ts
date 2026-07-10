@@ -304,10 +304,11 @@ export async function getAllNotes(): Promise<Note[]> {
 export async function createNote(input: NoteInput): Promise<Note> {
   const db = await getDatabase();
   const result = await db.runAsync(
-    'INSERT INTO notes (title, content, task_id) VALUES (?, ?, ?)',
+    'INSERT INTO notes (title, content, task_id, images) VALUES (?, ?, ?, ?)',
     input.title,
     input.content,
-    input.task_id
+    input.task_id,
+    input.images || '[]'
   );
   const note = await db.getFirstAsync<Note>(
     'SELECT * FROM notes WHERE id = ?',
@@ -335,6 +336,10 @@ export async function updateNote(
   if (updates.task_id !== undefined) {
     fields.push('task_id = ?');
     values.push(updates.task_id);
+  }
+  if (updates.images !== undefined) {
+    fields.push('images = ?');
+    values.push(updates.images);
   }
 
   if (fields.length === 0) return;

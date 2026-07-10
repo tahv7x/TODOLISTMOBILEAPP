@@ -143,19 +143,23 @@ export default function TaskItem({ task, onToggle, onPress, onDelete }: TaskItem
     return categories.find((c) => c.id === task.category_id);
   }, [task.category_id, categories]);
 
+  const linkedNote = useMemo(() => {
+    return notes.find((n) => n.task_id === task.id);
+  }, [task.id, notes]);
+
   const firstImage = useMemo(() => {
-    if (!task.images) return null;
+    if (!linkedNote || !linkedNote.images) return null;
     try {
-      const parsed = JSON.parse(task.images);
+      const parsed = JSON.parse(linkedNote.images);
       return parsed.length > 0 ? parsed[0] : null;
     } catch {
       return null;
     }
-  }, [task.images]);
+  }, [linkedNote]);
 
   const hasLinkedNote = useMemo(() => {
-    return notes.some((n) => n.task_id === task.id);
-  }, [task.id, notes]);
+    return !!linkedNote;
+  }, [linkedNote]);
 
   const cardBg = isDark ? '#1C1C1E' : '#FFFFFF';
   const categoryColor = taskCategory ? taskCategory.color : 'transparent';

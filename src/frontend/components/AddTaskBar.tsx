@@ -90,7 +90,7 @@ export default function AddTaskBar({
 
         {hasText && (
           <Animated.View
-            entering={FadeIn.springify().damping(14).stiffness(200)}
+            entering={FadeIn.duration(150)}
             exiting={FadeOut.duration(100)}
           >
             <Pressable

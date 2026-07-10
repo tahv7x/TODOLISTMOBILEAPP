@@ -121,7 +121,7 @@ export default function SummaryScreen() {
 
         {/* Progress Ring */}
         <Animated.View
-          entering={SlideInUp.delay(150).springify().damping(18)}
+          entering={FadeInDown.delay(100).duration(300)}
           style={styles.ringWrapper}
         >
           <ProgressRing
@@ -169,7 +169,7 @@ export default function SummaryScreen() {
 
         {/* Weekly chart */}
         <Animated.View
-          entering={FadeInDown.delay(420).springify().damping(20)}
+          entering={FadeInDown.delay(200).duration(250)}
           style={styles.card(cardBg, cardBorder)}
         >
           <View style={styles.cardHeader}>
@@ -260,7 +260,7 @@ export default function SummaryScreen() {
         {/* Category breakdown */}
         {categoryStats.length > 0 && (
           <Animated.View
-            entering={FadeInDown.delay(550).springify().damping(20)}
+            entering={FadeInDown.delay(300).duration(250)}
             style={styles.card(cardBg, cardBorder)}
           >
             <Text style={[styles.cardTitle, { color: colors.text, marginBottom: 16 }]}>

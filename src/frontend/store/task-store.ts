@@ -23,6 +23,7 @@ import {
   type Category,
   type CategoryInput,
 } from '@/src/backend/database';
+import { scheduleTaskNotification, cancelTaskNotification } from '@/src/backend/notifications';
 
 interface TaskState {
   tasks: Task[];
@@ -64,6 +65,9 @@ export const useTaskStore = create<TaskState>((set, get) => ({
   addTask: async (input) => {
     const task = await createTask(input);
     set((state) => ({ tasks: [task, ...state.tasks] }));
+    if (task.due_date && !task.is_completed) {
+      await scheduleTaskNotification(task.id, task.title, task.due_date);
+    }
     return task;
   },
 
@@ -73,11 +77,23 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       t.id === id ? { ...t, ...updates } : t
     );
     set({ tasks });
+
+    const updatedTask = tasks.find((t) => t.id === id);
+    if (updatedTask) {
+      if (updatedTask.is_completed) {
+        await cancelTaskNotification(id);
+      } else if (updatedTask.due_date) {
+        await scheduleTaskNotification(id, updatedTask.title, updatedTask.due_date);
+      } else {
+        await cancelTaskNotification(id);
+      }
+    }
   },
 
   removeTask: async (id) => {
     await deleteTask(id);
     set((state) => ({ tasks: state.tasks.filter((t) => t.id !== id) }));
+    await cancelTaskNotification(id);
   },
 
   toggleCompletion: async (id, is_completed) => {
@@ -87,6 +103,15 @@ export const useTaskStore = create<TaskState>((set, get) => ({
         t.id === id ? { ...t, is_completed } : t
       ),
     }));
+
+    if (is_completed) {
+      await cancelTaskNotification(id);
+    } else {
+      const task = get().tasks.find((t) => t.id === id);
+      if (task && task.due_date) {
+        await scheduleTaskNotification(id, task.title, task.due_date);
+      }
+    }
   },
 
   reorder: async (orderedIds) => {

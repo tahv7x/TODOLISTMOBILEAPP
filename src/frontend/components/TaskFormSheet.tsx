@@ -10,14 +10,13 @@ import {
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { useTaskStore } from '@/src/frontend/store/task-store';
 import { useUIStore } from '@/src/frontend/store/ui-store';
 import { useNotesStore } from '@/src/frontend/store/notes-store';
 import BottomSheet from '@/src/frontend/components/BottomSheet';
+import CalendarPicker from '@/src/frontend/components/CalendarPicker';
 import { useTheme } from '@/src/frontend/theme/useTheme';
 import type { Priority } from '@/src/backend/database';
 
@@ -37,7 +36,6 @@ function getDateStr(offsetDays: number): string {
 const QUICK_DATES = [
   { label: 'Today', icon: 'sunny-outline' as const, offset: 0 },
   { label: 'Tomorrow', icon: 'arrow-forward-circle-outline' as const, offset: 1 },
-  { label: '+7 Days', icon: 'calendar-outline' as const, offset: 7 },
 ];
 
 function formatDate(dateStr: string): string {
@@ -67,7 +65,7 @@ export default function TaskFormSheet({
   const [priority, setPriority] = useState<Priority>(0);
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [dueDate, setDueDate] = useState('');
-  const [imageUris, setImageUris] = useState<string[]>([]);
+  const [showCalendar, setShowCalendar] = useState(false);
   const [linkedNoteId, setLinkedNoteId] = useState<number | null>(null);
   const [showNotePicker, setShowNotePicker] = useState(false);
 
@@ -79,12 +77,13 @@ export default function TaskFormSheet({
       setNotesText(editingTask.notes);
       setPriority(editingTask.priority as Priority);
       setCategoryId(editingTask.category_id);
-      setDueDate(editingTask.due_date ?? '');
-      try {
-        setImageUris(editingTask.images ? JSON.parse(editingTask.images) : []);
-      } catch {
-        setImageUris([]);
-      }
+      const dDate = editingTask.due_date ?? '';
+      setDueDate(dDate);
+
+      // Open calendar by default if it's a custom date (not today, tomorrow, or +7 days)
+      const isQuick = dDate === getDateStr(0) || dDate === getDateStr(1) || dDate === getDateStr(7);
+      setShowCalendar(dDate !== '' && !isQuick);
+
       // Find note already linked to this task
       const initialNote = notes.find((n) => n.task_id === editingTask.id);
       setLinkedNoteId(initialNote ? initialNote.id : null);
@@ -94,42 +93,16 @@ export default function TaskFormSheet({
       setPriority(0);
       setCategoryId(null);
       setDueDate('');
-      setImageUris([]);
+      setShowCalendar(false);
       setLinkedNoteId(null);
     }
     setShowNotePicker(false);
   }, [isOpen, editingTask, isEditing, notes]);
 
-  const handleAddImage = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permission needed', 'Please allow gallery access to select task photos.');
-      return;
-    }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.7,
-      allowsMultipleSelection: true,
-    });
-
-    if (!result.canceled && result.assets) {
-      const picked = result.assets.map((asset) => asset.uri);
-      setImageUris((prev) => [...prev, ...picked]);
-    }
-  };
-
-  const handleRemoveImage = (uriToRemove: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setImageUris((prev) => prev.filter((uri) => uri !== uriToRemove));
-  };
-
   const handleSave = async () => {
     if (!title.trim()) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
-    const imagesJson = JSON.stringify(imageUris);
     let taskId = editingTask?.id;
 
     if (isEditing && editingTask) {
@@ -139,7 +112,6 @@ export default function TaskFormSheet({
         priority,
         category_id: categoryId,
         due_date: dueDate || null,
-        images: imagesJson,
       });
     } else {
       const newTask = await addTask({
@@ -153,7 +125,6 @@ export default function TaskFormSheet({
         reminder_date: null,
         is_recurring: 0,
         recurrence_rule: null,
-        images: imagesJson,
       });
       taskId = newTask.id;
     }
@@ -330,6 +301,7 @@ export default function TaskFormSheet({
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   setDueDate(isActive ? '' : val);
+                  setShowCalendar(false);
                 }}
                 style={[
                   styles.chip,
@@ -358,7 +330,51 @@ export default function TaskFormSheet({
               </Pressable>
             );
           })}
+
+          {/* Calendar Toggle Chip */}
+          <Pressable
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setShowCalendar(!showCalendar);
+            }}
+            style={[
+              styles.chip,
+              {
+                backgroundColor: showCalendar ? '#007AFF' : inputBg,
+                borderColor: showCalendar ? '#007AFF' : inputBorderColor,
+                flex: 1,
+                flexDirection: 'row',
+                gap: 5,
+              },
+            ]}
+          >
+            <Ionicons
+              name="calendar-outline"
+              size={13}
+              color={showCalendar ? '#FFFFFF' : labelColor}
+            />
+            <Text
+              style={[
+                styles.chipText,
+                { color: showCalendar ? '#FFFFFF' : colors.text },
+              ]}
+            >
+              Calendar
+            </Text>
+          </Pressable>
         </View>
+
+        {/* Custom Calendar Picker */}
+        {showCalendar && (
+          <View style={{ marginBottom: 10 }}>
+            <CalendarPicker
+              value={dueDate}
+              onChange={(date) => {
+                setDueDate(date);
+              }}
+            />
+          </View>
+        )}
 
         {/* Selected date display */}
         {dueDate ? (
@@ -380,6 +396,7 @@ export default function TaskFormSheet({
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   setDueDate('');
+                  setShowCalendar(false);
                 }}
               >
                 <Ionicons name="close-circle" size={20} color="rgba(0,122,255,0.5)" />
@@ -394,7 +411,7 @@ export default function TaskFormSheet({
             ]}
           >
             <Text style={{ color: isDark ? '#48484A' : '#C7C7CC', fontSize: 13 }}>
-              No date — tap a quick option above
+              No date — tap a quick option or Calendar above
             </Text>
           </View>
         )}
@@ -496,42 +513,6 @@ export default function TaskFormSheet({
         )}
       </View>
 
-      {/* ── Photos ────────────────────────────── */}
-      <View style={styles.section}>
-        <Text style={[styles.label, { color: labelColor }]}>PHOTOS</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.imageScroll}
-        >
-          {/* Add Image Button */}
-          <Pressable
-            onPress={handleAddImage}
-            style={[
-              styles.addImageBtn,
-              { backgroundColor: inputBg, borderColor: inputBorderColor },
-            ]}
-          >
-            <Ionicons name="camera-outline" size={22} color={colors.textSecondary} />
-            <Text style={[styles.addImageText, { color: colors.textSecondary }]}>
-              Add Photo
-            </Text>
-          </Pressable>
-
-          {/* Selected Images List */}
-          {imageUris.map((uri) => (
-            <View key={uri} style={styles.imageThumbContainer}>
-              <Image source={{ uri }} style={styles.imageThumb} contentFit="cover" />
-              <Pressable
-                onPress={() => handleRemoveImage(uri)}
-                style={styles.removeImageBtn}
-              >
-                <Ionicons name="close-circle" size={18} color="#FF3B30" />
-              </Pressable>
-            </View>
-          ))}
-        </ScrollView>
-      </View>
 
       {/* ── Save Button ───────────────────────── */}
       <Pressable

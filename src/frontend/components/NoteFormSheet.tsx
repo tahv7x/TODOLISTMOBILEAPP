@@ -10,6 +10,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import BottomSheet from './BottomSheet';
 import { useUIStore } from '../store/ui-store';
 import { useNotesStore } from '../store/notes-store';
@@ -24,6 +26,7 @@ export default function NoteFormSheet() {
 
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
+  const [imageUris, setImageUris] = useState<string[]>([]);
   const [linkedTaskId, setLinkedTaskId] = useState<number | null>(null);
   const [showTaskPicker, setShowTaskPicker] = useState(false);
 
@@ -34,13 +37,44 @@ export default function NoteFormSheet() {
       setTitle(editingNote.title);
       setContent(editingNote.content);
       setLinkedTaskId(editingNote.task_id);
+      try {
+        setImageUris(editingNote.images ? JSON.parse(editingNote.images) : []);
+      } catch {
+        setImageUris([]);
+      }
     } else {
       setTitle('');
       setContent('');
       setLinkedTaskId(null);
+      setImageUris([]);
     }
     setShowTaskPicker(false);
   }, [isNoteSheetOpen, editingNote, isEditing]);
+
+  const handleAddImage = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Please allow gallery access to select note photos.');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.7,
+      allowsMultipleSelection: true,
+    });
+
+    if (!result.canceled && result.assets) {
+      const picked = result.assets.map((asset) => asset.uri);
+      setImageUris((prev) => [...prev, ...picked]);
+    }
+  };
+
+  const handleRemoveImage = (uriToRemove: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setImageUris((prev) => prev.filter((uri) => uri !== uriToRemove));
+  };
 
   const handleSave = async () => {
     if (!title.trim()) {
@@ -50,17 +84,20 @@ export default function NoteFormSheet() {
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
+      const imagesJson = JSON.stringify(imageUris);
       if (isEditing && editingNote) {
         await editNote(editingNote.id, {
           title: title.trim(),
           content: content.trim(),
           task_id: linkedTaskId,
+          images: imagesJson,
         });
       } else {
         await addNote({
           title: title.trim(),
           content: content.trim(),
           task_id: linkedTaskId,
+          images: imagesJson,
         });
       }
       closeNoteSheet();
@@ -222,6 +259,43 @@ export default function NoteFormSheet() {
           )}
         </View>
 
+        {/* ── Photos ────────────────────────────── */}
+        <View style={styles.section}>
+          <Text style={[styles.label, { color: labelColor }]}>PHOTOS</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.imageScroll}
+          >
+            {/* Add Image Button */}
+            <Pressable
+              onPress={handleAddImage}
+              style={[
+                styles.addImageBtn,
+                { backgroundColor: inputBg, borderColor },
+              ]}
+            >
+              <Ionicons name="camera-outline" size={22} color={colors.textSecondary} />
+              <Text style={[styles.addImageText, { color: colors.textSecondary }]}>
+                Add Photo
+              </Text>
+            </Pressable>
+
+            {/* Selected Images List */}
+            {imageUris.map((uri) => (
+              <View key={uri} style={styles.imageThumbContainer}>
+                <Image source={{ uri }} style={styles.imageThumb} contentFit="cover" />
+                <Pressable
+                  onPress={() => handleRemoveImage(uri)}
+                  style={styles.removeImageBtn}
+                >
+                  <Ionicons name="close-circle" size={18} color="#FF3B30" />
+                </Pressable>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+
         {/* Save Button */}
         <Pressable
           onPress={handleSave}
@@ -336,5 +410,43 @@ const styles = StyleSheet.create({
   saveBtnText: {
     fontSize: 16,
     fontWeight: '700',
+  },
+  imageScroll: {
+    gap: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  addImageBtn: {
+    width: 80,
+    height: 80,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  addImageText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  imageThumbContainer: {
+    width: 80,
+    height: 80,
+    borderRadius: 12,
+    position: 'relative',
+    overflow: 'visible',
+  },
+  imageThumb: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 12,
+  },
+  removeImageBtn: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 10,
   },
 });

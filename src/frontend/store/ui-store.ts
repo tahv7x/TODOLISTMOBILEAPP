@@ -14,6 +14,10 @@ interface UIState {
   isDetailOpen: boolean;
   activeTask: Task | null;
 
+  // Note Detail sheet state
+  isNoteDetailOpen: boolean;
+  activeNote: Note | null;
+
   // Profile sheet state
   isProfileOpen: boolean;
 
@@ -33,6 +37,8 @@ interface UIState {
 
   openDetail: (task: Task) => void;
   closeDetail: () => void;
+  openNoteDetail: (note: Note) => void;
+  closeNoteDetail: () => void;
   openProfile: () => void;
   closeProfile: () => void;
 
@@ -53,6 +59,9 @@ export const useUIStore = create<UIState>((set) => ({
 
   isDetailOpen: false,
   activeTask: null,
+
+  isNoteDetailOpen: false,
+  activeNote: null,
 
   isProfileOpen: false,
 
@@ -84,6 +93,9 @@ export const useUIStore = create<UIState>((set) => ({
 
   openDetail: (task) => set({ isDetailOpen: true, activeTask: task }),
   closeDetail: () => set({ isDetailOpen: false, activeTask: null }),
+
+  openNoteDetail: (note) => set({ isNoteDetailOpen: true, activeNote: note }),
+  closeNoteDetail: () => set({ isNoteDetailOpen: false, activeNote: null }),
 
   openProfile: () => set({ isProfileOpen: true }),
   closeProfile: () => set({ isProfileOpen: false }),

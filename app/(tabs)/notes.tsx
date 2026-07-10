@@ -24,10 +24,12 @@ import { useNotesStore } from '@/src/frontend/store/notes-store';
 import { useTaskStore } from '@/src/frontend/store/task-store';
 import { useUIStore } from '@/src/frontend/store/ui-store';
 import { useTheme } from '@/src/frontend/theme/useTheme';
+import { useProfileStore } from '@/src/frontend/store/profile-store';
 import { type Note } from '@/src/backend/database';
 
 import AnimatedHeader from '@/src/frontend/components/AnimatedHeader';
 import NoteFormSheet from '@/src/frontend/components/NoteFormSheet';
+import NoteDetailSheet from '@/src/frontend/components/NoteDetailSheet';
 import ContextMenu from '@/src/frontend/components/ContextMenu';
 import type { ContextMenuAction } from '@/src/frontend/components/ContextMenu';
 
@@ -38,7 +40,8 @@ export default function NotesScreen() {
   const { colors, isDark } = useTheme();
   const { notes, fetchNotes, removeNote } = useNotesStore();
   const { tasks, fetchTasks } = useTaskStore();
-  const { isNoteSheetOpen, openNoteSheet, closeNoteSheet } = useUIStore();
+  const { isNoteSheetOpen, openNoteSheet, closeNoteSheet, openNoteDetail } = useUIStore();
+  const name = useProfileStore((s) => s.name);
   const isFocused = useIsFocused();
 
   const [search, setSearch] = useState('');
@@ -111,7 +114,7 @@ export default function NotesScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <AnimatedHeader
-        title="My Notes"
+        title={`${name}'s Notes`}
         subtitle={`${notes.length} note${notes.length !== 1 ? 's' : ''}`}
         scrollY={scrollY}
       />
@@ -155,13 +158,13 @@ export default function NotesScreen() {
           const linkedTask = tasks.find((t) => t.id === item.task_id);
           return (
             <Animated.View
-              entering={FadeInDown.delay(index * 60).springify().damping(20)}
+              entering={FadeInDown.delay(index * 40).duration(200)}
               style={styles.cardContainer}
             >
               <Pressable
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  openNoteSheet('edit-note', item);
+                  openNoteDetail(item);
                 }}
                 onLongPress={() => handleLongPress(item)}
                 style={[styles.card, { backgroundColor: cardBg, borderColor }]}
@@ -227,6 +230,7 @@ export default function NotesScreen() {
       </Animated.View>
 
       <NoteFormSheet />
+      <NoteDetailSheet />
       
       <ContextMenu
         isOpen={contextMenuVisible}

@@ -21,6 +21,7 @@ import Animated, {
 import { useTaskStore } from '@/src/frontend/store/task-store';
 import { useUIStore } from '@/src/frontend/store/ui-store';
 import { useTheme } from '@/src/frontend/theme/useTheme';
+import { useProfileStore } from '@/src/frontend/store/profile-store';
 import type { Task } from '@/src/backend/database';
 
 import TaskItem from '@/src/frontend/components/TaskItem';
@@ -30,11 +31,13 @@ import CategoryPill from '@/src/frontend/components/CategoryPill';
 import EmptyState from '@/src/frontend/components/EmptyState';
 import TaskFormSheet from '@/src/frontend/components/TaskFormSheet';
 import TaskDetailSheet from '@/src/frontend/components/TaskDetailSheet';
+import NoteDetailSheet from '@/src/frontend/components/NoteDetailSheet';
 import ProfileSheet from '@/src/frontend/components/ProfileSheet';
 import CategoryManagerSheet from '@/src/frontend/components/CategoryManagerSheet';
 import ContextMenu from '@/src/frontend/components/ContextMenu';
 import type { ContextMenuAction } from '@/src/frontend/components/ContextMenu';
 import { useNotesStore } from '@/src/frontend/store/notes-store';
+import { requestNotificationPermissions } from '@/src/backend/notifications';
 
 const springConfig: WithSpringConfig = { damping: 18, stiffness: 200 };
 const AnimatedSectionList = Animated.createAnimatedComponent(SectionList) as typeof SectionList;
@@ -96,6 +99,7 @@ export default function HomeScreen() {
   const fetchNotes = useNotesStore((s) => s.fetchNotes);
   const { selectedCategoryId, searchQuery, isSheetOpen, openSheet, closeSheet } = useUIStore();
   const { colors, isDark } = useTheme();
+  const name = useProfileStore((s) => s.name);
 
   const [filteredTasks, setFilteredTasks] = useState<Task[]>([]);
   const [contextMenuVisible, setContextMenuVisible] = useState(false);
@@ -119,6 +123,7 @@ export default function HomeScreen() {
     fetchTasks();
     fetchCategories();
     fetchNotes();
+    requestNotificationPermissions();
   }, [fetchTasks, fetchCategories, fetchNotes]);
 
   useEffect(() => {
@@ -224,7 +229,7 @@ export default function HomeScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AnimatedHeader title="My Tasks" subtitle={subtitle} scrollY={scrollY} />
+      <AnimatedHeader title={`${name}'s Tasks`} subtitle={subtitle} scrollY={scrollY} />
 
       <AnimatedSectionList
         onScroll={scrollHandler}
@@ -411,6 +416,7 @@ export default function HomeScreen() {
 
       <TaskFormSheet isOpen={isSheetOpen} onClose={closeSheet} />
       <TaskDetailSheet />
+      <NoteDetailSheet />
       <ProfileSheet />
       <CategoryManagerSheet />
       <ContextMenu

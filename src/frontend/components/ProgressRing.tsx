@@ -35,13 +35,10 @@ export default function ProgressRing({
   const center = size / 2;
 
   useEffect(() => {
-    animatedProgress.value = withDelay(
-      200,
-      withTiming(progress, {
-        duration: 1200,
-        easing: Easing.out(Easing.cubic),
-      })
-    );
+    animatedProgress.value = withTiming(progress, {
+      duration: 350,
+      easing: Easing.out(Easing.quad),
+    });
   }, [progress, animatedProgress]);
 
   const animatedProps = useAnimatedProps(() => ({

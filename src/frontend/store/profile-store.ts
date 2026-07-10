@@ -12,7 +12,7 @@ interface ProfileState {
 const PROFILE_KEY = 'user_profile';
 
 export const useProfileStore = create<ProfileState>((set) => ({
-  name: 'My Tasks',
+  name: 'User',
   avatarUri: null,
   isLoaded: false,
 
@@ -22,7 +22,7 @@ export const useProfileStore = create<ProfileState>((set) => ({
       if (raw) {
         const parsed = JSON.parse(raw);
         set({
-          name: parsed.name ?? 'My Tasks',
+          name: parsed.name ?? 'User',
           avatarUri: parsed.avatarUri ?? null,
           isLoaded: true,
         });

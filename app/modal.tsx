@@ -76,7 +76,7 @@ export default function ModalScreen() {
         <View className="items-center justify-center pt-8">
           {/* App Icon */}
           <Animated.View
-            entering={SlideInUp.springify().damping(18).delay(100)}
+            entering={SlideInUp.duration(300).delay(100)}
             className="mb-6 h-[80px] w-[80px] items-center justify-center rounded-[22px]"
             style={{
               backgroundColor: '#007AFF',

@@ -28,6 +28,7 @@ export interface Note {
   task_id: number | null;
   created_at: string;
   updated_at: string;
+  images?: string; // stringified JSON array of image uris
 }
 
 export type NoteInput = Omit<Note, 'id' | 'created_at' | 'updated_at'>;
@@ -44,7 +45,7 @@ export interface Category {
 export type CategoryInput = Omit<Category, 'id' | 'created_at'>;
 
 const DATABASE_NAME = 'todolist.db';
-const DB_VERSION = 5;
+const DB_VERSION = 6;
 
 let db: SQLite.SQLiteDatabase | null = null;
 
@@ -142,6 +143,17 @@ async function runMigrations(database: SQLite.SQLiteDatabase): Promise<void> {
       );
       CREATE INDEX IF NOT EXISTS idx_notes_task_id ON notes(task_id);`
     );
+  }
+
+  // Version 6: Add images column to notes
+  if (currentVersion < 6) {
+    try {
+      await database.execAsync(
+        `ALTER TABLE notes ADD COLUMN images TEXT DEFAULT '[]';`
+      );
+    } catch (error) {
+      console.warn('Migration warning: images column might already exist on notes.', error);
+    }
   }
 
   await database.execAsync(`PRAGMA user_version = ${DB_VERSION}`);

@@ -35,7 +35,7 @@ export default function StatCard({
 
   return (
     <Animated.View
-      entering={FadeIn.delay(120 + index * 80).springify().damping(18)}
+      entering={FadeIn.delay(120 + index * 50).duration(200)}
       style={styles.flex}
     >
       <Animated.View style={animStyle}>

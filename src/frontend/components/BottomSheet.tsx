@@ -9,6 +9,7 @@ import {
   Platform,
   StyleSheet,
   ScrollView,
+  Keyboard,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
@@ -43,6 +44,24 @@ export default function BottomSheet({ isOpen, onClose, title, children }: Bottom
   const slideY = useSharedValue(SHEET_HEIGHT);
   const backdropOpacity = useSharedValue(0);
   const contextY = useRef(0);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const showSubscription = Keyboard.addListener(showEvent, (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+    });
+    const hideSubscription = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, []);
 
   const sheetBg = isDark ? '#1C1C1E' : '#FFFFFF';
   const separatorColor = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)';
@@ -52,8 +71,8 @@ export default function BottomSheet({ isOpen, onClose, title, children }: Bottom
     if (isOpen) {
       setVisible(true);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      slideY.value = withSpring(0, springConfig);
-      backdropOpacity.value = withTiming(1, { duration: 280 });
+      slideY.value = withTiming(0, { duration: 260 });
+      backdropOpacity.value = withTiming(1, { duration: 260 });
     } else if (visible) {
       slideY.value = withTiming(SHEET_HEIGHT, { duration: 260 });
       backdropOpacity.value = withTiming(0, { duration: 200 }, () => {
@@ -107,7 +126,7 @@ export default function BottomSheet({ isOpen, onClose, title, children }: Bottom
       {/* KAV wraps EVERYTHING — this is the keyboard fix */}
       <KeyboardAvoidingView
         style={styles.root}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={0}
       >
         {/* Backdrop */}
@@ -132,6 +151,7 @@ export default function BottomSheet({ isOpen, onClose, title, children }: Bottom
             {
               backgroundColor: sheetBg,
               borderTopColor: separatorColor,
+              maxHeight: SCREEN_HEIGHT * 0.88 - (Platform.OS === 'ios' ? keyboardHeight : 0),
             },
             sheetStyle,
           ]}

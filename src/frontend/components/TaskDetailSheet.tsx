@@ -45,19 +45,19 @@ export default function TaskDetailSheet() {
     return categories.find((c) => c.id === activeTask.category_id) || null;
   }, [activeTask, categories]);
 
-  const imageUris = useMemo((): string[] => {
-    if (!activeTask || !activeTask.images) return [];
-    try {
-      return JSON.parse(activeTask.images);
-    } catch {
-      return [];
-    }
-  }, [activeTask]);
-
   const linkedNote = useMemo(() => {
     if (!activeTask) return null;
     return notes.find((n) => n.task_id === activeTask.id) || null;
   }, [activeTask, notes]);
+
+  const imageUris = useMemo((): string[] => {
+    if (!linkedNote || !linkedNote.images) return [];
+    try {
+      return JSON.parse(linkedNote.images);
+    } catch {
+      return [];
+    }
+  }, [linkedNote]);
 
   if (!activeTask) return null;
 
@@ -195,7 +195,7 @@ export default function TaskDetailSheet() {
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     closeDetail();
-                    useUIStore.getState().openNoteSheet('edit-note', linkedNote);
+                    useUIStore.getState().openNoteDetail(linkedNote);
                   }}
                   style={[
                     styles.noteLinkCard,
